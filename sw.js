@@ -1,4 +1,4 @@
-const V = 'amb-v16', FILES = ['./', 'index.html', 'app.js', 'engine.js', 'form.json', 'cover.jpg', 'splash.jpg', 'symptoms.jpg', 'signs.jpg', 'clinical.jpg', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon.png'];
+const V = 'amb-v17', FILES = ['./', 'index.html', 'share-qr.js', 'lib/qrcode.js', 'app.js', 'engine.js', 'form.json', 'cover.jpg', 'splash.jpg', 'symptoms.jpg', 'signs.jpg', 'clinical.jpg', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon.png'];
 const tell = m => self.clients.matchAll({ includeUncontrolled: true }).then(cs => cs.forEach(c => c.postMessage(m)));
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(V); let n = 0;
