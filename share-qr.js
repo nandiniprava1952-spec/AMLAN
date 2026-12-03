@@ -10,6 +10,7 @@
   var ACC = (S && S.dataset.accent) || '#1f5fbf';
   var POS = (S && S.dataset.pos) || 'bottom-left'; // or 'top-right'
   var BOT = (S && S.dataset.bottom) || '78px'; // lift the button above your own bottom buttons
+  var ANCH = (S && S.dataset.anchor) || ''; // CSS selector(s) separated by | : sit level with the first one that is visible, on the left
   var ready = false, box, fab, cv, urlEl, msg;
 
   function appUrl() { return location.href.split('#')[0].split('?')[0].replace(/index\.html$/i, ''); }
@@ -77,6 +78,22 @@
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && box.classList.contains('on')) close(); });
     document.body.appendChild(fab); document.body.appendChild(box);
+    if (ANCH) { place(); setInterval(place, 400); window.addEventListener('resize', place); window.addEventListener('orientationchange', place); }
+  }
+
+  // Keep the button level with the anchor element; when that element is not on screen use the normal corner position.
+  function place() {
+    var list = ANCH.split('|');
+    for (var i = 0; i < list.length; i++) {
+      var el = document.querySelector(list[i].trim());
+      if (el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden') {
+        var r = el.getBoundingClientRect();
+        if (r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight) {
+          fab.style.top = Math.round(r.top + r.height / 2 - 23) + 'px'; fab.style.bottom = 'auto'; return;
+        }
+      }
+    }
+    fab.style.top = ''; fab.style.bottom = '';
   }
 
   function open() {
