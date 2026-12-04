@@ -6,8 +6,17 @@
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const L = (o, k = 'label') => (lang === 'or' && o.or) || o.en || '';
-  const tpl = s => esc2(s).replace(/\$\{(\w+)\}/g, (_, n) => esc(vals[n] ?? ''))
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  // WhatsApp / SMS links in a note get the note's own alert text (the part above the links) as the message body.
+  const plain = s => s.replace(/\$\{(\w+)\}/g, (_, n) => vals[n] ?? '');
+  const tpl = s => {
+    const body = encodeURIComponent(plain(s).split(/\n\s*\n/)[0].trim());
+    return esc2(s).replace(/\$\{(\w+)\}/g, (_, n) => esc(vals[n] ?? ''))
+      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, t, u) => {
+        if (body && /^https:\/\/wa\.me\/\d+$/.test(u)) u += '?text=' + body;
+        else if (body && /^sms:\d+$/.test(u)) u += '?&body=' + body;
+        return '<a href="' + u + '" target="_blank" rel="noopener">' + t + '</a>';
+      });
+  };
   const esc2 = s => s; // labels come from the trusted form file; only user values are escaped
   const toast = (m, ms = 2200) => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), ms); };
 
@@ -71,6 +80,14 @@
 
   // ---------- records ----------
   const keyLike = (o, p) => Object.keys(o).find(k => k.startsWith(p) && o[k]);
+  // Alert text for the Records-tab WhatsApp button (same layout as the form's own alert note).
+  const waMsg = (r, hb, type, rt) => {
+    const or = lang === 'or', parts = [(or ? 'ହିତାଧିକାରୀ: ' : 'Beneficiary: ') + (r.BENEFICIARY_NAME || '')];
+    if (hb) parts.push('Hb: ' + hb + ' g/dL');
+    if (!or && type) parts.push('Anemia Type: ' + type);
+    if (!or && rt) parts.push('Next Retest: ' + rt);
+    return (or ? '⚠ ରକ୍ତହୀନତା ଚେତାବନୀ' : '⚠ ANEMIA ALERT') + '\n' + parts.join(' | ');
+  };
   function renderRecs() {
     const rs = load(); $('#cnt').textContent = rs.length ? `(${rs.length})` : '';
     $('#csv').hidden = !rs.length;
@@ -80,7 +97,7 @@
       return `<div class="rec"><b>${esc(r.BENEFICIARY_NAME || '(no name)')}</b> <span style="color:var(--mute)">${esc(r.CONTACT_NO || '')}</span>
       <div style="margin-top:6px">${cat ? `<span class="tag">${esc(cat)}</span>` : ''}${type ? `<span class="tag ${esc(type.split(' ')[0])}">${esc(type)}</span>` : ''}</div>
       <div style="margin-top:6px;color:var(--mute);font-size:14px">${hb ? 'Hb ' + esc(hb) + ' g/dL · ' : ''}${rt ? 'Retest ' + esc(rt) + ' · ' : ''}${new Date(r._ts).toLocaleDateString()}</div>
-      <div class="row">${/^\d{10}$/.test(r.CONTACT_NO || '') ? `<a href="tel:${r.CONTACT_NO}">📞 Call</a><a target="_blank" rel="noopener" href="https://wa.me/91${r.CONTACT_NO}">💬 WhatsApp</a>` : ''}<button data-del="${r._id}">🗑 Delete</button></div></div>`;
+      <div class="row">${/^\d{10}$/.test(r.CONTACT_NO || '') ? `<a href="tel:${r.CONTACT_NO}">📞 Call</a><a target="_blank" rel="noopener" href="https://wa.me/91${r.CONTACT_NO}?text=${encodeURIComponent(waMsg(r, hb, type, rt))}">💬 WhatsApp</a>` : ''}<button data-del="${r._id}">🗑 Delete</button></div></div>`;
     }).join('') : '<div class="empty">No records yet.<br>Saved screenings appear here and work offline.</div>';
   }
   $('#recs').onclick = e => {
